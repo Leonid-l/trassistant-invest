@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Федеральный автоассистанс — Защищённый портал</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #526071;
+    --line: #e2e8f0;
+    --accent: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --ok: #0f766e;
+    --ok-soft: #f0fdfa;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .hidden { display: none !important; }
+
+  /* Login screen */
+  #login-view {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 36px 32px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+  }
+  .eyebrow {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 8px;
+  }
+  .login-card h1 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.02em; }
+  .login-card p { margin: 0 0 22px; font-size: 14px; color: var(--muted); }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .field input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+  }
+  .btn-primary {
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+  .err {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .sec-note {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Portal view */
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 36px 24px 64px; }
+  header {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  header h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.02em; }
+  .subtitle { margin: 0 0 22px; color: var(--muted); font-size: 14.5px; }
+  .btn-logout {
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-logout:hover { border-color: #cbd5e1; color: var(--ink); }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .kpi {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .kpi .val { font-size: 20px; font-weight: 700; }
+  .kpi .note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .section-title {
+    font-size: 12.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin: 26px 0 12px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px 22px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+  .badge {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+    padding: 3px 9px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .ext { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0 0 16px; font-size: 13.5px; color: var(--muted); flex: 1; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-act {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-act.secondary {
+    background: var(--surface);
+    color: var(--accent);
+  }
+  .btn-act:disabled { opacity: 0.6; cursor: wait; }
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--ink);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+    z-index: 9999;
+  }
+
+  /* Fullscreen iframe overlay */
+  #viewer-overlay {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    z-index: 5000;
+    display: flex;
+    flex-direction: column;
+  }
+  .viewer-bar {
+    height: 48px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .viewer-bar button {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .viewer-bar button:hover { border-color: var(--accent); color: var(--accent); }
+  .viewer-title { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+  #viewer-frame {
+    flex: 1;
+    width: 100%;
+    border: 0;
+    background: #fff;
+  }
+  footer {
+    margin-top: 30px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  @media (max-width: 760px) {
+    .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid { grid-template-columns: 1fr; }
+    header { padding: 22px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Login View -->
+<div id="login-view">
+  <form class="login-card" id="login-form">
+    <div class="eyebrow">Федеральный автоассистанс</div>
+    <h1>Закрытый раздел материалов</h1>
+    <p>Введите пароль доступа, чтобы расшифровать и открыть презентацию, финансовую модель и симулятор.</p>
+    <div class="field">
+      <label for="pw-input">Пароль</label>
+      <input id="pw-input" type="password" autocomplete="current-password" placeholder="Введите пароль" required>
+    </div>
+    <button class="btn-primary" id="login-btn" type="submit">Войти</button>
+    <div id="login-err" class="err hidden">Неверный пароль</div>
+    <div class="sec-note">Файлы зашифрованы алгоритмом AES-256-GCM и расшифровываются только в вашем браузере.</div>
+  </form>
+</div>
+
+<!-- Portal View -->
+<div id="portal-view" class="hidden">
+  <div class="wrap">
+    <header>
+      <div class="header-top">
+        <div>
+          <div class="eyebrow">Сервисный оператор • Встреча 2 • Версия v4</div>
+          <h1>Федеральный автоассистанс</h1>
+        </div>
+        <button class="btn-logout" id="logout-btn" type="button">Выйти</button>
+      </div>
+      <p class="subtitle">Синхронизированный пакет материалов для инвестора. Все файлы расшифровываются локально в браузере (AES-256-GCM).</p>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="label">Целевой заём (2% год.)</div>
+          <div class="val">12 млн ₽</div>
+          <div class="note">Лимит +20%: 14 млн ₽</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Возврат займа</div>
+          <div class="val">Год 1</div>
+          <div class="note">Остаток долга: 0 ₽</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Дивиденды (70% ЧП)</div>
+          <div class="val">101 млн ₽</div>
+          <div class="note">Инвестору 60%: 61 млн ₽</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Свободный кэш (Г3)</div>
+          <div class="val">112 млн ₽</div>
+          <div class="note">Базовый 70%, 10% частота</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="section-title">Презентация и интерактивные инструменты</div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-top"><span class="badge ok">Открывается онлайн</span><span class="ext">HTML</span></div>
+        <h3>Интерактивная презентация (12 слайдов)</h3>
+        <p>Полная версия с графиками, диаграммой Ганта, логотипами партнёров и расшифровкой терминов.</p>
+        <div class="actions">
+          <button class="btn-act" data-action="view-html" data-file="vault/deck.html.enc" data-title="Презентация проекта v4">Открыть</button>
+          <button class="btn-act secondary" data-action="download" data-file="vault/deck.html.enc" data-name="03_Презентация_интерактивная_v4.html" data-mime="text/html">Скачать</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><span class="badge ok">Интерактивно</span><span class="ext">HTML</span></div>
+        <h3>Симулятор роста: AnyLogic + Финмодель v3</h3>
+        <p>3 вкладки: операционная симуляция 24/7, калькулятор What-If и масштабирование ресурсов/налогов Г1–Г3.</p>
+        <div class="actions">
+          <button class="btn-act" data-action="view-html" data-file="vault/simulator.html.enc" data-title="Симулятор роста AnyLogic + Финмодель v3">Открыть</button>
+          <button class="btn-act secondary" data-action="download" data-file="vault/simulator.html.enc" data-name="04_Симулятор_роста_AnyLogic_и_Финмодель.html" data-mime="text/html">Скачать</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><span class="badge">Для печати и пересылки</span><span class="ext">PDF</span></div>
+        <h3>Презентация проекта (PDF)</h3>
+        <p>12 полноэкранных слайдов 16:9 в высоком качестве. Удобно открывать с телефона и планшета.</p>
+        <div class="actions">
+          <button class="btn-act" data-action="open-pdf" data-file="vault/deck.pdf.enc" data-name="02_Презентация_v4.pdf" data-mime="application/pdf">Открыть</button>
+          <button class="btn-act secondary" data-action="download" data-file="vault/deck.pdf.enc" data-name="02_Презентация_v4.pdf" data-mime="application/pdf">Скачать</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><span class="badge">PowerPoint HD</span><span class="ext">PPTX</span></div>
+        <h3>Презентация проекта (PowerPoint)</h3>
+        <p>12 слайдов 2560×1440 (16:9) для демонстрации на встрече.</p>
+        <div class="actions">
+          <button class="btn-act" data-action="download" data-file="vault/deck.pptx.enc" data-name="01_Презентация_v4.pptx" data-mime="application/vnd.openxmlformats-officedocument.presentationml.presentation">Скачать PPTX</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Модели и расчёты</div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-top"><span class="badge">Excel • 0 ошибок</span><span class="ext">XLSX</span></div>
+        <h3>Финансовая модель v3</h3>
+        <p>Раздельные производственные и непроизводственные затраты, безопасная налоговая схема и 4 сценария (30 / 50 / 70 / 100%).</p>
+        <div class="actions">
+          <button class="btn-act" data-action="download" data-file="vault/model.xlsx.enc" data-name="05_Финансовая_модель_v3.xlsx" data-mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">Скачать XLSX</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><span class="badge">AnyLogic PLE 8.9.8</span><span class="ext">ALP</span></div>
+        <h3>Модель AnyLogic — Год 1 (аутсорс L1/L2)</h3>
+        <p>Дискретно-событийная модель первого года запуска (~3 обращения/сутки, аутсорс 24/7).</p>
+        <div class="actions">
+          <button class="btn-act" data-action="download" data-file="vault/y1.alp.enc" data-name="06_AnyLogic_Год1_Аутсорс.alp" data-mime="application/xml">Скачать .alp</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><span class="badge">AnyLogic PLE 8.9.8</span><span class="ext">ALP</span></div>
+        <h3>Модель AnyLogic — Годы 2–3 (TO-BE)</h3>
+        <p>Целевая модель масштабирования на 2–3 годы (~20 обращений/сутки, свой контур и телематика).</p>
+        <div class="actions">
+          <button class="btn-act" data-action="download" data-file="vault/y23.alp.enc" data-name="07_AnyLogic_Годы2_3_TO_BE.alp" data-mime="application/xml">Скачать .alp</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <span>Старт проекта: 11.01.2027 • Данные синхронизированы с Excel v3</span>
+      <span>Защищённый статический портал (AES-256-GCM)</span>
+    </footer>
+  </div>
+</div>
+
+<!-- Viewer Overlay -->
+<div id="viewer-overlay" class="hidden">
+  <div class="viewer-bar">
+    <button id="viewer-close" type="button">← Все материалы</button>
+    <span class="viewer-title" id="viewer-title"></span>
+    <span style="width:110px"></span>
+  </div>
+  <iframe id="viewer-frame" sandbox="allow-scripts allow-same-origin allow-downloads allow-popups"></iframe>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+const ITERATIONS = 100000;
+const SESSION_KEY = "invest_portal_pw";
+let activePassword = null;
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 3500);
+}
+
+async function fetchAndDecrypt(url, password) {
+  const resp = await fetch(url, { cache: "no-store" });
+  if (!resp.ok) throw new Error("HTTP " + resp.status);
+  const buf = new Uint8Array(await resp.arrayBuffer());
+  const salt = buf.slice(0, 16);
+  const iv = buf.slice(16, 28);
+  const data = buf.slice(28);
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt, iterations: ITERATIONS, hash: "SHA-256" },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+  return await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+}
+
+function showPortal() {
+  document.getElementById("login-view").classList.add("hidden");
+  document.getElementById("portal-view").classList.remove("hidden");
+}
+
+function showLogin() {
+  activePassword = null;
+  sessionStorage.removeItem(SESSION_KEY);
+  document.getElementById("portal-view").classList.add("hidden");
+  document.getElementById("login-view").classList.remove("hidden");
+}
+
+async function tryUnlock(pw) {
+  const raw = await fetchAndDecrypt("vault/check.enc", pw);
+  const txt = new TextDecoder().decode(raw);
+  const parsed = JSON.parse(txt);
+  if (parsed.ok !== true) throw new Error("Invalid check");
+  activePassword = pw;
+  sessionStorage.setItem(SESSION_KEY, pw);
+  showPortal();
+}
+
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("login-btn");
+  const err = document.getElementById("login-err");
+  const pw = document.getElementById("pw-input").value;
+  err.classList.add("hidden");
+  btn.disabled = true;
+  btn.textContent = "Проверка...";
+  try {
+    await tryUnlock(pw);
+  } catch (ex) {
+    err.classList.remove("hidden");
+    btn.disabled = false;
+    btn.textContent = "Войти";
+  }
+});
+
+document.getElementById("logout-btn").addEventListener("click", () => {
+  document.getElementById("pw-input").value = "";
+  const btn = document.getElementById("login-btn");
+  btn.disabled = false;
+  btn.textContent = "Войти";
+  showLogin();
+});
+
+document.getElementById("viewer-close").addEventListener("click", () => {
+  document.getElementById("viewer-overlay").classList.add("hidden");
+  document.getElementById("viewer-frame").srcdoc = "";
+});
+
+window.addEventListener("message", (e) => {
+  if (e.data === "close-viewer") {
+    document.getElementById("viewer-overlay").classList.add("hidden");
+    document.getElementById("viewer-frame").srcdoc = "";
+  }
+});
+
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-action]");
+  if (!btn || !activePassword) return;
+  const action = btn.dataset.action;
+  const file = btn.dataset.file;
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Расшифровка...";
+
+  let popup = null;
+  if (action === "open-pdf") {
+    popup = window.open("about:blank", "_blank");
+  }
+
+  try {
+    const ab = await fetchAndDecrypt(file, activePassword);
+    if (action === "view-html") {
+      const html = new TextDecoder("utf-8").decode(ab);
+      document.getElementById("viewer-title").textContent = btn.dataset.title || "";
+      document.getElementById("viewer-frame").srcdoc = html;
+      document.getElementById("viewer-overlay").classList.remove("hidden");
+    } else if (action === "open-pdf") {
+      const blob = new Blob([ab], { type: "application/pdf" });
+      const blobUrl = URL.createObjectURL(blob);
+      if (popup) {
+        popup.location.href = blobUrl;
+      } else {
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = btn.dataset.name || "document.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } else if (action === "download") {
+      const blob = new Blob([ab], { type: btn.dataset.mime || "application/octet-stream" });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = btn.dataset.name || "file";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+      showToast("Файл готов: " + (btn.dataset.name || ""));
+    }
+  } catch (ex) {
+    if (popup) popup.close();
+    showToast("Ошибка расшифровки: " + ex.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+});
+
+// Auto-restore session
+(async () => {
+  const saved = sessionStorage.getItem(SESSION_KEY);
+  if (saved) {
+    try { await tryUnlock(saved); } catch { showLogin(); }
+  }
+})();
+</script>
+</body>
+</html>
