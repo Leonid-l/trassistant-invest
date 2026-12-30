@@ -266,11 +266,14 @@
     <p>Введите пароль доступа, чтобы расшифровать и открыть презентацию, финансовую модель и симулятор.</p>
     <div class="field">
       <label for="pw-input">Пароль</label>
-      <input id="pw-input" type="password" autocomplete="current-password" placeholder="Введите пароль" required>
+      <div style="position:relative;display:flex;align-items:center;">
+        <input id="pw-input" type="password" autocomplete="current-password" placeholder="Введите пароль" required style="padding-right:92px;">
+        <button id="pw-toggle" type="button" style="position:absolute;right:8px;border:0;background:transparent;color:#475569;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 8px;border-radius:6px;">Показать</button>
+      </div>
     </div>
     <button class="btn-primary" id="login-btn" type="submit">Войти</button>
     <div id="login-err" class="err hidden">Неверный пароль</div>
-    <div class="sec-note">Файлы зашифрованы алгоритмом AES-256-GCM и расшифровываются только в вашем браузере.</div>
+    <div class="sec-note">Файлы зашифрованы алгоритмом ChaCha20-HMAC-SHA256 и расшифровываются только в вашем браузере.</div>
   </form>
 </div>
 
@@ -285,7 +288,7 @@
         </div>
         <button class="btn-logout" id="logout-btn" type="button">Выйти</button>
       </div>
-      <p class="subtitle">Синхронизированный пакет материалов для инвестора. Все файлы расшифровываются локально в браузере (AES-256-GCM).</p>
+      <p class="subtitle">Синхронизированный пакет материалов для инвестора. Все файлы расшифровываются локально в браузере (ChaCha20-HMAC-SHA256).</p>
       <div class="kpi-row">
         <div class="kpi">
           <div class="label">Заём на запуск (2% год.)</div>
@@ -323,11 +326,11 @@
       </div>
 
       <div class="card">
-        <div class="card-top"><span class="badge ok">4 вкладки • Новое</span><span class="ext">HTML</span></div>
-        <h3>Симулятор 2027–2029: Карта РФ + Cash Flow + AnyLogic</h3>
-        <p>Карта РФ с живыми заявками и хабами GTS / Автофургон / Авторусь, помесячный кассовый симулятор 2027 (по ФИНАЛ.xlsx), стресс-тесты SLA, юнит-экономика и масштаб Г1–Г3.</p>
+        <div class="card-top"><span class="badge ok">5 вкладок • v5</span><span class="ext">HTML</span></div>
+        <h3>Симулятор 2027–2029: Карта РФ + 3 контура БП + Cash Flow</h3>
+        <p>Карта РФ с живыми заявками, 3 отдельных контура бизнес-процессов (14 стадий, 4 ветки услуг), помесячный кассовый симулятор 2027 (по ФИНАЛ.xlsx), финмодель Г1–Г3 и масштаб.</p>
         <div class="actions">
-          <button class="btn-act" data-action="view-html" data-file="vault/simulator.html.enc" data-title="Симулятор 2027–2029: Карта РФ + Cash Flow + AnyLogic">Открыть</button>
+          <button class="btn-act" data-action="view-html" data-file="vault/simulator.html.enc" data-title="Симулятор 2027–2029: Карта РФ + 3 контура БП + Cash Flow">Открыть</button>
           <button class="btn-act secondary" data-action="download" data-file="vault/simulator.html.enc" data-name="04_Симулятор_роста_AnyLogic_и_Финмодель.html" data-mime="text/html">Скачать</button>
         </div>
       </div>
@@ -393,7 +396,7 @@
 
     <footer>
       <span>Старт проекта: 11.01.2027 • Данные синхронизированы с Excel v3</span>
-      <span>Защищённый статический портал (AES-256-GCM)</span>
+      <span>Защищённый статический портал (ChaCha20-HMAC-SHA256)</span>
     </footer>
   </div>
 </div>
@@ -423,28 +426,141 @@ function showToast(msg) {
   window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 3500);
 }
 
+
+// --- Pure-JS SHA-256, HMAC-SHA256, PBKDF2-SHA256, ChaCha20 (RFC 8439) ---
+const __K = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+function __rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+function __rotl(x, n) { return (x << n) | (x >>> (32 - n)); }
+function sha256(msg) {
+  const l = msg.length;
+  const bitLenHi = Math.floor(l / 0x20000000);
+  const bitLenLo = (l << 3) >>> 0;
+  const paddedLen = Math.ceil((l + 9) / 64) * 64;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(msg);
+  buf[l] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(paddedLen - 8, bitLenHi, false);
+  dv.setUint32(paddedLen - 4, bitLenLo, false);
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = __rotr(w[i-15],7) ^ __rotr(w[i-15],18) ^ (w[i-15]>>>3);
+      const s1 = __rotr(w[i-2],17) ^ __rotr(w[i-2],19) ^ (w[i-2]>>>10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = __rotr(e,6) ^ __rotr(e,11) ^ __rotr(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + __K[i] + w[i]) >>> 0;
+      const S0 = __rotr(a,2) ^ __rotr(a,13) ^ __rotr(a,22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+  }
+  const out = new Uint8Array(32);
+  const odv = new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v,i) => odv.setUint32(i*4, v, false));
+  return out;
+}
+function hmacSha256(key, data) {
+  let k = key.length > 64 ? sha256(key) : key;
+  const ipad = new Uint8Array(64 + data.length);
+  const opad = new Uint8Array(64 + 32);
+  for (let i = 0; i < 64; i++) { const b = i < k.length ? k[i] : 0; ipad[i] = b ^ 0x36; opad[i] = b ^ 0x5c; }
+  ipad.set(data, 64);
+  opad.set(sha256(ipad), 64);
+  return sha256(opad);
+}
+function pbkdf2Sha256(pwBytes, salt, iterations, dkLen) {
+  const blocks = Math.ceil(dkLen / 32);
+  const dk = new Uint8Array(blocks * 32);
+  for (let b = 1; b <= blocks; b++) {
+    const sb = new Uint8Array(salt.length + 4);
+    sb.set(salt);
+    sb[salt.length] = (b >>> 24) & 0xff; sb[salt.length+1] = (b >>> 16) & 0xff;
+    sb[salt.length+2] = (b >>> 8) & 0xff; sb[salt.length+3] = b & 0xff;
+    let u = hmacSha256(pwBytes, sb);
+    const t = new Uint8Array(u);
+    for (let i = 1; i < iterations; i++) {
+      u = hmacSha256(pwBytes, u);
+      for (let j = 0; j < 32; j++) t[j] ^= u[j];
+    }
+    dk.set(t, (b - 1) * 32);
+  }
+  return dk.subarray(0, dkLen);
+}
+function __qr(x, a, b, c, d) {
+  x[a] = (x[a] + x[b]) >>> 0; x[d] = __rotl(x[d] ^ x[a], 16);
+  x[c] = (x[c] + x[d]) >>> 0; x[b] = __rotl(x[b] ^ x[c], 12);
+  x[a] = (x[a] + x[b]) >>> 0; x[d] = __rotl(x[d] ^ x[a], 8);
+  x[c] = (x[c] + x[d]) >>> 0; x[b] = __rotl(x[b] ^ x[c], 7);
+}
+function chacha20Xor(key, nonce12, data, counterInit) {
+  const kd = new DataView(key.buffer, key.byteOffset, 32);
+  const nd = new DataView(nonce12.buffer, nonce12.byteOffset, 12);
+  const state = new Uint32Array(16);
+  state[0]=0x61707865; state[1]=0x3320646e; state[2]=0x79622d32; state[3]=0x6b206574;
+  for (let i = 0; i < 8; i++) state[4 + i] = kd.getUint32(i * 4, true);
+  state[13] = nd.getUint32(0, true); state[14] = nd.getUint32(4, true); state[15] = nd.getUint32(8, true);
+  const out = new Uint8Array(data.length);
+  const x = new Uint32Array(16);
+  const ks = new Uint8Array(64);
+  const ksd = new DataView(ks.buffer);
+  let ctr = counterInit >>> 0;
+  for (let off = 0; off < data.length; off += 64) {
+    state[12] = ctr;
+    x.set(state);
+    for (let i = 0; i < 10; i++) {
+      __qr(x,0,4,8,12); __qr(x,1,5,9,13); __qr(x,2,6,10,14); __qr(x,3,7,11,15);
+      __qr(x,0,5,10,15); __qr(x,1,6,11,12); __qr(x,2,7,8,13); __qr(x,3,4,9,14);
+    }
+    for (let i = 0; i < 16; i++) ksd.setUint32(i * 4, (x[i] + state[i]) >>> 0, true);
+    const lim = Math.min(64, data.length - off);
+    for (let i = 0; i < lim; i++) out[off + i] = data[off + i] ^ ks[i];
+    ctr = (ctr + 1) >>> 0;
+  }
+  return out;
+}
+function decryptVaultBytes(buf, password) {
+  if (buf.length < 60) throw new Error("BAD_MAC");
+  const salt = buf.subarray(0, 16);
+  const nonce = buf.subarray(16, 28);
+  const body = buf.subarray(0, buf.length - 32);
+  const ct = buf.subarray(28, buf.length - 32);
+  const tag = buf.subarray(buf.length - 32);
+  const pwBytes = new TextEncoder().encode(password);
+  const dk = pbkdf2Sha256(pwBytes, salt, 15000, 64);
+  const encKey = dk.subarray(0, 32);
+  const macKey = dk.subarray(32, 64);
+  const expected = hmacSha256(macKey, body);
+  let diff = 0;
+  for (let i = 0; i < 32; i++) diff |= (expected[i] ^ tag[i]);
+  if (diff !== 0) throw new Error("BAD_MAC");
+  return chacha20Xor(encKey, nonce, ct, 1);
+}
+
 async function fetchAndDecrypt(url, password) {
   const resp = await fetch(url, { cache: "no-store" });
   if (!resp.ok) throw new Error("HTTP " + resp.status);
   const buf = new Uint8Array(await resp.arrayBuffer());
-  const salt = buf.slice(0, 16);
-  const iv = buf.slice(16, 28);
-  const data = buf.slice(28);
-  const keyMaterial = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveKey"]
-  );
-  const key = await crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt, iterations: ITERATIONS, hash: "SHA-256" },
-    keyMaterial,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["decrypt"]
-  );
-  return await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+  const plain = decryptVaultBytes(buf, password);
+  return plain.buffer.slice(plain.byteOffset, plain.byteOffset + plain.byteLength);
 }
 
 function showPortal() {
@@ -469,17 +585,26 @@ async function tryUnlock(pw) {
   showPortal();
 }
 
+document.getElementById("pw-toggle").addEventListener("click", () => {
+  const inp = document.getElementById("pw-input");
+  const tg = document.getElementById("pw-toggle");
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  tg.textContent = show ? "Скрыть" : "Показать";
+});
+
 document.getElementById("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("login-btn");
   const err = document.getElementById("login-err");
-  const pw = document.getElementById("pw-input").value;
+  const pw = document.getElementById("pw-input").value.trim();
   err.classList.add("hidden");
   btn.disabled = true;
   btn.textContent = "Проверка...";
   try {
     await tryUnlock(pw);
   } catch (ex) {
+    err.textContent = (ex && ex.message === "BAD_MAC") ? "Неверный пароль" : ("Ошибка загрузки: " + (ex ? ex.message : "неизвестно"));
     err.classList.remove("hidden");
     btn.disabled = false;
     btn.textContent = "Войти";
